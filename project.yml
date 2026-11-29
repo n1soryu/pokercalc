@@ -45,6 +45,17 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.uzayer.pokernight.tests
+  PokerNightUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PokerNightUITests]
+    dependencies:
+      - target: PokerNight
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.uzayer.pokernight.uitests
+        TEST_TARGET_NAME: PokerNight
 schemes:
   PokerNight:
     build:
@@ -55,4 +66,4 @@ schemes:
       # Use optimized code so Swift runtime startup does not dominate launch.
       config: Release
     test:
-      targets: [PokerNightTests]
+      targets: [PokerNightTests, PokerNightUITests]

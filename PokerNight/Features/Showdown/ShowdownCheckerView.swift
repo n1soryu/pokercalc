@@ -5,17 +5,13 @@ struct ShowdownCheckerView: View {
     @State private var board: [Card] = []
     private let initialNames: [String]
     @State private var players: [DraftPlayer]
-    @State private var selectedSlot: CardSlot?
+    @State private var selectedSlot: ShowdownCardDestination?
     @Environment(\.dismiss) private var dismiss
 
     init(initialNames: [String]? = nil) {
         let names = initialNames ?? ["Player 1", "Player 2"]
         self.initialNames = names
         _players = State(initialValue: names.map { DraftPlayer(name: $0) })
-    }
-
-    private var usedCards: Set<Card> {
-        Set(board + players.flatMap(\.cards))
     }
 
     private var result: ShowdownResult? {
@@ -51,7 +47,7 @@ struct ShowdownCheckerView: View {
                             if index < board.count {
                                 board.remove(at: index)
                             } else if board.count < 5 {
-                                selectedSlot = .board(index)
+                                selectedSlot = .board(index: index)
                             }
                         }
                     )
@@ -80,7 +76,7 @@ struct ShowdownCheckerView: View {
                                     if index < players[playerIndex].cards.count {
                                         players[playerIndex].cards.remove(at: index)
                                     } else {
-                                        selectedSlot = .hole(player.id, index)
+                                        selectedSlot = .hole(playerID: player.id, index: index)
                                     }
                                 }
                             )
@@ -124,10 +120,12 @@ struct ShowdownCheckerView: View {
                 }
             }
             .sheet(item: $selectedSlot) { slot in
-                CardPickerView(usedCards: usedCards) { card in
-                    assign(card, to: slot)
-                    selectedSlot = nil
-                }
+                QuickCardEntryView(
+                    board: $board,
+                    players: $players,
+                    startingDestination: slot,
+                    onClose: { selectedSlot = nil }
+                )
                 .themedSheet()
             }
         }
@@ -184,73 +182,12 @@ struct ShowdownCheckerView: View {
             }
         }
     }
-
-    private func assign(_ card: Card, to slot: CardSlot) {
-        switch slot {
-        case .board:
-            board.append(card)
-        case let .hole(playerID, _):
-            guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
-            players[index].cards.append(card)
-        }
-    }
 }
 
-private struct DraftPlayer: Identifiable {
+struct DraftPlayer: Identifiable {
     let id = UUID()
     var name: String
     var cards: [Card] = []
-}
-
-private enum CardSlot: Hashable, Identifiable {
-    case board(Int)
-    case hole(UUID, Int)
-
-    var id: String {
-        switch self {
-        case let .board(index): "board-\(index)"
-        case let .hole(playerID, index): "\(playerID.uuidString)-\(index)"
-        }
-    }
-}
-
-private struct CardPickerView: View {
-    let usedCards: Set<Card>
-    let onSelect: (Card) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 12) {
-                    ForEach(Suit.allCases, id: \.self) { suit in
-                        ForEach(Rank.allCases, id: \.self) { rank in
-                            let card = Card(rank: rank, suit: suit)
-                            Button {
-                                onSelect(card)
-                                dismiss()
-                            } label: {
-                                CardView(card: card)
-                                    .opacity(usedCards.contains(card) ? 0.3 : 1)
-                            }
-                            .disabled(usedCards.contains(card))
-                            .accessibilityLabel("\(rank.name) of \(suit.rawValue)")
-                            .accessibilityValue(usedCards.contains(card) ? "Already used" : "Available")
-                            .accessibilityHint(usedCards.contains(card) ? "Unavailable because this card is already in the hand." : "Double tap to place this card in the selected slot.")
-                        }
-                    }
-                }
-                .padding()
-            }
-            .themedScreen()
-            .navigationTitle("Pick a card")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-        }
-    }
 }
 
 private struct ResultPanel: View {

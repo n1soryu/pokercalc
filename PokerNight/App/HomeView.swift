@@ -305,8 +305,5 @@ private struct HomeLinkRow: View {
         .padding(.horizontal, Theme.Spacing.standard)
         .padding(.vertical, Theme.Spacing.small)
         .contentShape(.rect)
-        .overlay(alignment: .bottom) {
-            Divider().padding(.leading, 60)
-        }
     }
 }
